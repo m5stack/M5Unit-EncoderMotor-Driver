@@ -9,7 +9,7 @@ Both products use the public `M5UnitEncoderMotor` class. Product-specific protoc
 single-channel and four-channel drivers.
 
 The library provides I2C APIs for open-loop PWM control, encoder feedback, speed and position closed-loop control,
-input voltage and current monitoring, RGB LED control, and persistent device settings.
+motor supply voltage and current monitoring, RGB LED control, and persistent device settings.
 
 ## Supported Products
 
@@ -115,8 +115,8 @@ motor.runPosition(1000, 20, positionPID);
 | Motor configuration | `setConfig`, `getConfig`, `setMotorMode`, `getMotorMode` |
 | Position control | `setPositionPID`, `getPositionPID`, `setPositionPoint`, `getPositionPoint`, `setPositionMaxSpeed`, `getPositionMaxSpeed`, `runPosition` |
 | Speed control | `setSpeedPID`, `getSpeedPID`, `setSpeedPoint`, `getSpeedPoint`, `runSpeed`, `stop` |
-| Power monitoring | `getMotorCurrent`, `getVinADC12`, `getVinADC8`, `getVinMillivolts`, `getVinVoltage` |
-| Device settings | `setEncoderMode`, `getEncoderMode`, `setSoftStartStop`, `getSoftStartStop`, `setI2CAddress`, `getI2CAddress` |
+| Power monitoring | `getMotorCurrent`, `getVinADC12`, `getVinMillivolts`, `getVinVoltage` |
+| Device settings | `setEncoderMode`, `getEncoderMode`, `setEncoderPullup`, `getEncoderPullup`, `setEncoderPullupMask`, `getEncoderPullupMask`, `setSoftStartStop`, `getSoftStartStop`, `setI2CAddress`, `getI2CAddress` |
 | U232 motor power | `setMotorRun`, `getMotorRun`, `setMotorSleep` |
 | RGB and identity | `setRGBColor`, `getRGBColor`, `setRGBBrightness`, `getRGBBrightness`, `getUID` |
 
@@ -125,6 +125,25 @@ transaction failure.
 
 ## Product-Specific Behavior
 
+### Encoder pull-ups
+
+The four pull-up methods require [firmware V2 (`0x02`)](https://github.com/m5stack/M5Unit-EncoderMotor-Driver-Internal-FW/tree/V2).
+Use `getFirmwareVersion()` before calling them. Firmware V1 supports the existing motor controls but does not
+implement the pull-up registers. The library does not check the firmware version automatically.
+
+- `setEncoderPullup(enabled, channel)` and `getEncoderPullup(enabled, channel)` use U232 register `0xD3`
+  (channel 0) or U233 register `0xD2` (channels 0-3, preserving other channels). The channel defaults to 0.
+  `true` pulls up both encoder phases; `false` restores pull-up on the interrupt phase only (A in AB mode, B in BA mode).
+  Pass a `bool` variable to the getter. A changed setting is saved to flash and restarts the device. The setter does not wait
+  for restart; wait for the device to come back online before the next command.
+- `setEncoderPullupMask(mask)` replaces the entire pull-up configuration in one I2C write, without a read first.
+  `getEncoderPullupMask(mask)` reads the register once into a `uint8_t` and leaves it unchanged on failure.
+  U232 uses bit 0 only; U233 uses bits 0–3 for M1–M4. Unused bits are ignored. For example, on U233,
+  `motors.setEncoderPullupMask(0x05)` enables both phases on M1 and M3 and restores interrupt-phase-only
+  pull-up on M2 and M4. A changed mask triggers one save and restart. Wait for reconnection before reading back.
+
+### Other device settings and power monitoring
+
 - `setSoftStartStop()` writes a Boolean value on U232 and updates the selected channel bit on U233.
 - `setMotorRun()` and `setMotorSleep()` are supported only by U232 and return `false` for U233.
 - Both products reinitialize their I2C peripheral without restarting after an address change. The U232 protocol asks
@@ -132,7 +151,10 @@ transaction failure.
   immediately after sending the command, so application code is responsible for any required delay.
 - Changing the encoder mode restarts the product. The setting is stored in flash and should not be written repeatedly.
 - RGB color and brightness are independent APIs. `setRGBColor()` does not overwrite the current brightness.
-- Current monitoring reports product input current. U233 does not provide separate per-channel current measurements.
+- `getVinADC12()` reads the 12-bit ADC value (0-4095) from `0xB0`-`0xB1`. `getVinMillivolts()` reads
+  `0xB2`-`0xB3`, and `getVinVoltage()` converts that reading to volts.
+- On U233, voltage and current refer to the 5 V motor supply, not the external 6-12 V input.
+  `getMotorCurrent()` reports the combined current of all four motor drivers, excluding Grove peripherals.
 
 ## Examples
 
@@ -140,18 +162,15 @@ transaction failure.
 - `Unit4EncoderMotor_Speed` runs all four U233 motors in closed-loop Speed mode.
 
 Both examples cycle the onboard RGB LED through red, green, blue, and white during setup, then continuously print
-speed, input voltage, and current data.
+speed, motor supply voltage, and current data.
 
 ## Versioning
 
-The current library version is `0.1.0`. Releases follow [Semantic Versioning](https://semver.org/):
-
-- `MAJOR` changes indicate incompatible public API changes.
-- `MINOR` changes add backward-compatible functionality.
-- `PATCH` changes contain backward-compatible fixes.
+The current library version is `0.2.0`. During initial development (`0.x`), minor releases may include
+breaking changes. See the [changelog](CHANGELOG.md) for migration instructions.
 
 For each release, keep the versions in `library.properties` and `library.json` identical, update `CHANGELOG.md`, and
-create a Git tag named `vMAJOR.MINOR.PATCH`.
+create a Git tag named `MAJOR.MINOR.PATCH`.
 
 ## License
 

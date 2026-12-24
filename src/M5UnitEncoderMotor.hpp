@@ -59,22 +59,30 @@ public:
     /** Set the speed PID and target, then enter Speed mode. */
     bool runSpeed(int8_t speedPoint, const M5UnitEncoderMotorPID& pid, uint8_t channel = 0);
 
-    /** Set the position parameters and enter Position mode without changing the encoder value. */
+    /** Write the position PID, target and speed limit, then enter Position mode without resetting the encoder. */
     bool runPosition(int32_t positionPoint, int8_t maxSpeed, const M5UnitEncoderMotorPID& pid, uint8_t channel = 0);
     bool stop(uint8_t channel = 0);
 
     bool getMotorCurrent(float& currentAmps);
     bool getVinADC12(uint16_t& adcValue);
-    bool getVinADC8(uint8_t& adcValue);
     bool getVinMillivolts(uint16_t& millivolts);
     bool getVinVoltage(float& volts);
 
     bool setEncoderMode(m5_unit_encoder_motor_encoder_mode_t mode);
     bool getEncoderMode(m5_unit_encoder_motor_encoder_mode_t& mode);
+    // One channel (zero-based): true pulls up A and B; false pulls up only the interrupt phase (AB: A, BA: B).
+    // U233 preserves other channels by reading the mask first. A change saves to flash and restarts the unit.
+    bool setEncoderPullup(bool enabled, uint8_t channel = 0);
+    bool getEncoderPullup(bool& enabled, uint8_t channel = 0);
+    // Replace all pull-up settings in one write: U232 bit 0 (0xD3); U233 bits 0-3 = M1-M4 (0xD2).
+    // Unused bits are ignored. Both setters return before any restart completes; wait before reading back.
+    bool setEncoderPullupMask(uint8_t mask);
+    // Read all valid bits in one register read. On failure, mask is left unchanged.
+    bool getEncoderPullupMask(uint8_t& mask);
     bool setSoftStartStop(bool enabled, uint8_t channel = 0);
     bool getSoftStartStop(bool& enabled, uint8_t channel = 0);
 
-    /** Motor sleep is supported only by Unit EncoderMotor. */
+    /** U232 only: run=true enables the driver; sleep=true disables it. U233 returns false. */
     bool setMotorRun(bool run);
     bool getMotorRun(bool& run);
     bool setMotorSleep(bool sleep);

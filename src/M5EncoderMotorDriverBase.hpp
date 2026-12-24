@@ -57,6 +57,10 @@ public:
 
     bool setEncoderMode(m5_unit_encoder_motor_encoder_mode_t mode);
     bool getEncoderMode(m5_unit_encoder_motor_encoder_mode_t& mode);
+    virtual bool setEncoderPullup(bool enabled, uint8_t channel = 0)  = 0;
+    virtual bool getEncoderPullup(bool& enabled, uint8_t channel = 0) = 0;
+    virtual bool setEncoderPullupMask(uint8_t mask)                   = 0;
+    virtual bool getEncoderPullupMask(uint8_t& mask)                  = 0;
     virtual bool setSoftStartStop(bool enabled, uint8_t channel = 0)  = 0;
     virtual bool getSoftStartStop(bool& enabled, uint8_t channel = 0) = 0;
     virtual bool setMotorRun(bool run);

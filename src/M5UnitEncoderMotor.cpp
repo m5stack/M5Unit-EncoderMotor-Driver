@@ -183,16 +183,6 @@ bool M5UnitEncoderMotor::getVinADC12(uint16_t& adcValue)
     return _driver->getVinADC12(adcValue);
 }
 
-bool M5UnitEncoderMotor::getVinADC8(uint8_t& adcValue)
-{
-    uint16_t adc12 = 0;
-    if (!getVinADC12(adc12)) {
-        return false;
-    }
-    adcValue = static_cast<uint8_t>(adc12 >> 4);
-    return true;
-}
-
 bool M5UnitEncoderMotor::getVinMillivolts(uint16_t& millivolts)
 {
     return _driver->getVinMillivolts(millivolts);
@@ -211,6 +201,26 @@ bool M5UnitEncoderMotor::setEncoderMode(m5_unit_encoder_motor_encoder_mode_t mod
 bool M5UnitEncoderMotor::getEncoderMode(m5_unit_encoder_motor_encoder_mode_t& mode)
 {
     return _driver->getEncoderMode(mode);
+}
+
+bool M5UnitEncoderMotor::setEncoderPullup(bool enabled, uint8_t channel)
+{
+    return _driver->setEncoderPullup(enabled, channel);
+}
+
+bool M5UnitEncoderMotor::getEncoderPullup(bool& enabled, uint8_t channel)
+{
+    return _driver->getEncoderPullup(enabled, channel);
+}
+
+bool M5UnitEncoderMotor::setEncoderPullupMask(uint8_t mask)
+{
+    return _driver->setEncoderPullupMask(mask);
+}
+
+bool M5UnitEncoderMotor::getEncoderPullupMask(uint8_t& mask)
+{
+    return _driver->getEncoderPullupMask(mask);
 }
 
 bool M5UnitEncoderMotor::setSoftStartStop(bool enabled, uint8_t channel)

@@ -17,6 +17,10 @@ setSpeedPID	KEYWORD2
 setSpeedPoint	KEYWORD2
 setPositionPID	KEYWORD2
 setPositionPoint	KEYWORD2
+setEncoderPullup	KEYWORD2
+getEncoderPullup	KEYWORD2
+setEncoderPullupMask	KEYWORD2
+getEncoderPullupMask	KEYWORD2
 setSoftStartStop	KEYWORD2
 setMotorRun	KEYWORD2
 setMotorSleep	KEYWORD2
